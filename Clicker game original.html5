@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON MATRIX OVERLOAD MAX</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #030308;
+      color: #e0f7fc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: rgba(10, 10, 25, 0.95);
+      border-bottom: 2px solid #00f0ff;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #00f0ff;
+      text-shadow: 0 0 10px #00f0ff, 0 0 20px #ff0077;
+    }
+
+    .stat-display {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(0, 240, 255, 0.05);
+      border: 1px solid #00f0ff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-align: center;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: #ff0077;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stat-val {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 0 0 5px #00f0ff;
+    }
+
+    /* Main Container */
+    .game-container {
+      display: grid;
+      grid-template-columns: 320px 1fr 320px;
+      gap: 15px;
+      padding: 15px;
+      flex: 1;
+      max-width: 1700px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1100px) {
+      .game-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: rgba(12, 12, 28, 0.85);
+      border: 1px solid #1a1a3a;
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #00f0ff;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+      padding-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Center Click Area */
+    .click-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      min-height: 280px;
+    }
+
+    .core-button {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff0077 0%, #7000ff 60%, #00f0ff 100%);
+      border: none;
+      outline: none;
+      cursor: pointer;
+      box-shadow: 0 0 30px #ff0077, 0 0 60px #7000ff, inset 0 0 20px #fff;
+      transition: transform 0.05s ease, box-shadow 0.1s ease;
+      position: relative;
+    }
+
+    .core-button:active {
+      transform: scale(0.92);
+      box-shadow: 0 0 50px #00f0ff, 0 0 90px #ff0077;
+    }
+
+    /* Upgrade Lists */
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+
+    .upgrade-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .upgrade-list::-webkit-scrollbar-thumb {
+      background: #7000ff;
+      border-radius: 3px;
+    }
+
+    .item-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid #222244;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .item-card:hover:not(.disabled) {
+      background: rgba(0, 240, 255, 0.1);
+      border-color: #00f0ff;
+      transform: translateX(3px);
+    }
+
+    .item-card.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      border-color: #222;
+    }
+
+    .item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .item-name {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .item-desc {
+      font-size: 0.7rem;
+      color: #aaa;
+    }
+
+    .item-cost {
+      font-size: 0.75rem;
+      color: #ff0077;
+      font-weight: bold;
+    }
+
+    .item-count {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #00f0ff;
+      background: rgba(0, 240, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* UI Controls & Buttons */
+    .btn-action {
+      background: linear-gradient(45deg, #7000ff, #ff0077);
+      border: none;
+      color: white;
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 0 10px rgba(112, 0, 255, 0.4);
+      transition: 0.2s;
+      width: 100%;
+      font-size: 0.8rem;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      box-shadow: 0 0 15px #ff0077;
+      transform: translateY(-2px);
+    }
+
+    .btn-action:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .code-box {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid #7000ff;
+      color: #00f0ff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      outline: none;
+      flex: 1;
+      font-weight: bold;
+    }
+
+    input[type="text"]:focus {
+      border-color: #00f0ff;
+      box-shadow: 0 0 8px #00f0ff;
+    }
+
+    /* Secret Panels */
+    .secret-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .owner-panel {
+      border: 1px solid #ffd700;
+      background: rgba(30, 25, 0, 0.9);
+      box-shadow: 0 0 20px #ffd700;
+    }
+    .owner-panel .panel-title { color: #ffd700; border-bottom-color: #ffd700; }
+
+    .admin-panel {
+      border: 1px solid #ff0055;
+      background: rgba(30, 0, 15, 0.9);
+      box-shadow: 0 0 20px #ff0055;
+    }
+    .admin-panel .panel-title { color: #ff0055; border-bottom-color: #ff0055; }
+
+    .karl-panel {
+      border: 1px solid #00ff88;
+      background: rgba(0, 30, 15, 0.9);
+      box-shadow: 0 0 20px #00ff88;
+    }
+    .karl-panel .panel-title { color: #00ff88; border-bottom-color: #00ff88; }
+
+    .achievements-panel {
+      border: 1px solid #ffaa00;
+      background: rgba(35, 20, 0, 0.9);
+      box-shadow: 0 0 20px #ffaa00;
+    }
+    .achievements-panel .panel-title { color: #ffaa00; border-bottom-color: #ffaa00; }
+
+    .butcheeks-panel {
+      border: 1px solid #ff7700;
+      background: rgba(35, 15, 0, 0.9);
+      box-shadow: 0 0 20px #ff7700;
+    }
+    .butcheeks-panel .panel-title { color: #ff7700; border-bottom-color: #ff7700; }
+
+    .admin-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 6px;
+    }
+
+    .admin-btn {
+      background: #1a1a2e;
+      border: 1px solid #fff;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .admin-btn:hover { background: #333; }
+
+    .extra-btn {
+      border-color: #00f0ff;
+      color: #00f0ff;
+    }
+
+    .troll-btn {
+      border-color: #ff0055;
+      color: #ff0055;
+      background: rgba(255, 0, 85, 0.2);
+    }
+
+    /* Achievements Grid */
+    .achieve-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .achieve-badge {
+      background: rgba(255, 170, 0, 0.1);
+      border: 1px solid #ffaa00;
+      padding: 6px 10px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    /* Floating FX */
+    .float-text {
+      position: absolute;
+      color: #00f0ff;
+      font-weight: bold;
+      font-size: 1.2rem;
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+      text-shadow: 0 0 8px #00f0ff;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-50px) scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">NEON MATRIX OVERLOAD</div>
+    <div class="stat-display">
+      <div class="stat-box">
+        <div class="stat-label">Energy Points</div>
+        <div class="stat-val" id="val-points">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Per Click</div>
+        <div class="stat-val" id="val-cpc">1</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Per Second</div>
+        <div class="stat-val" id="val-cps">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Multiplier</div>
+        <div class="stat-val" id="val-mult">1.0x</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="game-container">
+    
+    <!-- Left Column: 50 Click Upgrades -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>Click Upgrades</span>
+        <span style="font-size:0.75rem; color:#aaa;">(50 items)</span>
+      </div>
+      <div class="upgrade-list" id="list-click-upgrades"></div>
+    </div>
+
+    <!-- Center Column: Core, Systems, Secret Panels -->
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      
+      <div class="panel click-zone">
+        <button class="core-button" id="core-btn"></button>
+        <div style="text-align: center; color: #aaa; font-size: 0.8rem; letter-spacing: 1px;">
+          HARVEST CYBER ENERGY
+        </div>
+      </div>
+
+      <!-- Prestige Systems -->
+      <div class="panel">
+        <div class="panel-title">Prestige Matrix</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div style="background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px;">
+            <div style="font-size: 0.8rem; color: #00f0ff; font-weight: bold;">Rebirth</div>
+            <div style="font-size: 0.7rem; color: #aaa; margin: 3px 0;">Req: 1M Points. +100% Mult per level.</div>
+            <div style="font-size: 0.75rem; color: #fff; margin-bottom: 4px;">Rebirths: <span id="val-rebirths">0</span></div>
+            <button class="btn-action" id="btn-rebirth" onclick="doRebirth()">Rebirth</button>
+          </div>
+
+          <div style="background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px;">
+            <div style="font-size: 0.8rem; color: #ff0077; font-weight: bold;">Ascension</div>
+            <div style="font-size: 0.7rem; color: #aaa; margin: 3px 0;">Req: 10 Rebirths. +500% Mult per level.</div>
+            <div style="font-size: 0.75rem; color: #fff; margin-bottom: 4px;">Ascensions: <span id="val-ascensions">0</span></div>
+            <button class="btn-action" id="btn-ascend" onclick="doAscend()" style="background: linear-gradient(45deg, #ff0077, #ffb700);">Ascend</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code Terminal -->
+      <div class="panel">
+        <div class="panel-title">Terminal Code Entry</div>
+        <div class="code-box">
+          <input type="text" id="code-input" placeholder="Enter Access Code..." />
+          <button class="btn-action" style="width: auto; padding: 0 16px;" onclick="redeemCode()">Redeem</button>
+        </div>
+        <div id="code-msg" style="font-size: 0.75rem; color: #ff0077; min-height: 16px;"></div>
+      </div>
+
+      <!-- Achievements Panel (DoughKNG behind bars) -->
+      <div class="panel secret-panel achievements-panel" id="panel-achievements">
+        <div class="panel-title">⛓️ DOUGHKNG BEHIND BARS ACHIEVEMENTS</div>
+        <div class="achieve-grid" id="achieve-list">
+          <div class="achieve-badge"><span>🔓 Inmate #1 Unleashed</span> <b style="color:#00ff88;">UNLOCKED</b></div>
+          <div class="achieve-badge"><span>⚡ Cyber Energy Recruit</span> <b style="color:#00ff88;">ACTIVE</b></div>
+          <div class="achieve-badge"><span>👑 Terminal Hacker</span> <b style="color:#00ff88;">ACTIVE</b></div>
+          <div class="achieve-badge"><span>🔒 Prison Breakout Master</span> <b style="color:#ffaa00;">CLAIMED</b></div>
+        </div>
+      </div>
+
+      <!-- Butcheeks Power Panel -->
+      <div class="panel secret-panel butcheeks-panel" id="panel-butcheeks">
+        <div class="panel-title">🍑 BUTCHEEKS POWER MODULE</div>
+        <div style="font-size:0.8rem; color:#ff7700;">You have unlocked the sacred power!</div>
+        <button class="btn-action" style="background: linear-gradient(45deg, #ff7700, #ff0055);" onclick="sayButcheeks()">SAY BUTCHEEKS</button>
+      </div>
+
+      <!-- Owner Panel (carter / carterw) -->
+      <div class="panel secret-panel owner-panel" id="panel-owner">
+        <div class="panel-title">👑 OWNER PANEL</div>
+        <div class="admin-btn-grid" id="owner-base-btns">
+          <button class="admin-btn" onclick="addPoints(1e12)">+1 Trillion</button>
+          <button class="admin-btn" onclick="maxAllUpgrades()">Max All Upgrades</button>
+          <button class="admin-btn" onclick="toggleInstaClick()">Toggle Auto-Tap</button>
+        </div>
+        <div id="owner-extra-section" style="display:none; border-top: 1px dashed #ffd700; padding-top: 6px; margin-top:4px;">
+          <div style="font-size:0.7rem; color:#ffd700; margin-bottom:4px;">⚡ CARTERW EXTENSION (+7 OPTIONS)</div>
+          <div class="admin-btn-grid">
+            <button class="admin-btn extra-btn" onclick="addPoints(1e18)">+1 Quintillion</button>
+            <button class="admin-btn extra-btn" onclick="addRebirths(100)">+100 Rebirths</button>
+            <button class="admin-btn extra-btn" onclick="addAscensions(100)">+100 Ascensions</button>
+            <button class="admin-btn extra-btn" onclick="freeMax()">Free Max Everything</button>
+            <button class="admin-btn extra-btn" onclick="godMultiplier()">God Mult (10000x)</button>
+            <button class="admin-btn extra-btn" onclick="zeroCosts()">Zero Cost Glitch</button>
+            <button class="admin-btn extra-btn" onclick="infiniteEnergy()">Infinite Energy Pulse</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Panel (sonny / sonnyw) -->
+      <div class="panel secret-panel admin-panel" id="panel-admin">
+        <div class="panel-title">⚡ ADMIN PANEL</div>
+        <div class="admin-btn-grid" id="admin-base-btns">
+          <button class="admin-btn" onclick="addPoints(1000000)">+1 Million</button>
+          <button class="admin-btn" onclick="addRebirths(1)">+1 Free Rebirth</button>
+        </div>
+        <div id="admin-extra-section" style="display:none; border-top: 1px dashed #ff0055; padding-top: 6px; margin-top:4px;">
+          <div style="font-size:0.7rem; color:#ff0055; margin-bottom:4px;">⚡ SONNYW EXTENSION (+6 OPTIONS)</div>
+          <div class="admin-btn-grid">
+            <button class="admin-btn extra-btn" onclick="addPoints(1e9)">+1 Billion</button>
+            <button class="admin-btn extra-btn" onclick="addRebirths(10)">+10 Rebirths</button>
+            <button class="admin-btn extra-btn" onclick="addAscensions(1)">+1 Ascension</button>
+            <button class="admin-btn extra-btn" onclick="superChargeCPS()">Supercharge CPS</button>
+            <button class="admin-btn extra-btn" onclick="boostMultiplier(50)">+50x Multiplier</button>
+            <button class="admin-btn extra-btn" onclick="unlockAllTabs()">Force Open All Panels</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karl Panel (karl / karlw / karlisbald) -->
+      <div class="panel secret-panel karl-panel" id="panel-karl">
+        <div class="panel-title">🧪 KARL'S BONUS VAULT</div>
+        <div style="font-size: 0.75rem; color: #00ff88;">Experimental Energy Core Active</div>
+        <div class="admin-btn-grid">
+          <button class="admin-btn" onclick="activateKarlBoost(10)">Activate 10x Boost</button>
+        </div>
+        <div id="karl-extra-section" style="display:none; border-top: 1px dashed #00ff88; padding-top: 6px; margin-top:4px;">
+          <div style="font-size:0.7rem; color:#00ff88; margin-bottom:4px;">⚡ KARLW ULTRA OVERCLOCK</div>
+          <div class="admin-btn-grid">
+            <button class="admin-btn extra-btn" onclick="activateKarlBoost(500)">500x Karl Overload</button>
+            <button class="admin-btn extra-btn" onclick="addPoints(5e11)">+500 Billion</button>
+          </div>
+        </div>
+        <div id="karlisbald-section" style="display:none; border-top: 1px dashed #ff0055; padding-top: 6px; margin-top:4px;">
+          <div style="font-size:0.7rem; color:#ff0055; margin-bottom:4px;">⚠️ KARLISBALD INFINITE POWER ENGINE</div>
+          <div class="admin-btn-grid">
+            <button class="admin-btn troll-btn" onclick="fakeInfiniteEverything()">♾️ Get Infinite Everything!</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: 50 Passive Upgrades -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>Passive Upgrades</span>
+        <span style="font-size:0.75rem; color:#aaa;">(50 items)</span>
+      </div>
+      <div class="upgrade-list" id="list-passive-upgrades"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // Game State
+    let points = 0;
+    let rebirths = 0;
+    let ascensions = 0;
+    let karlMult = 1;
+    let godMult = 1;
+    let zeroCostMode = false;
+    let instaClick = false;
+
+    // Prefixes for procedural 50 upgrade generator
+    const techPrefixes = [
+      "Micro", "Cyber", "Neon", "Plasma", "Laser", "Quantum", "Nano", "Ion", 
+      "Photon", "Hyper", "Arc", "Tachyon", "Warp", "Stellar", "Singularity", 
+      "Dark Matter", "Cosmic", "Nebula", "Dimensional", "Infinity", "Void", 
+      "Chronos", "Aether", "Omega", "Genesis", "Matrix", "Flux", "Titan", 
+      "Zero-Point", "Apex", "Supernova", "Galactic", "Interstellar", "Astral", 
+      "Prismatic", "Pulse", "Vortex", "Orbital", "Spectral", "Nether", "Zenith", 
+      "Eclipse", "Radiant", "Transcend", "Supreme", "God-Core", "Universal", 
+      "Multiverse", "Omni", "Eternal"
+    ];
+
+    // Generate 50 Click Upgrades
+    const clickUpgrades = [];
+    for (let i = 0; i < 50; i++) {
+      clickUpgrades.push({
+        id: i,
+        name: `${techPrefixes[i]} Clicker`,
+        baseCost: Math.floor(15 * Math.pow(1.32, i)),
+        power: Math.floor(1 * Math.pow(1.28, i)) + i,
+        count: 0
+      });
+    }
+
+    // Generate 50 Passive Upgrades
+    const passiveUpgrades = [];
+    for (let i = 0; i < 50; i++) {
+      passiveUpgrades.push({
+        id: i,
+        name: `${techPrefixes[i]} Rig`,
+        baseCost: Math.floor(50 * Math.pow(1.33, i)),
+        power: Math.floor(1 * Math.pow(1.30, i)) + (i * 2),
+        count: 0
+      });
+    }
+
+    // Utility Functions
+    function formatNum(num) {
+      if (num >= 1e21) return (num / 1e21).toFixed(2) + 'S';
+      if (num >= 1e18) return (num / 1e18).toFixed(2) + 'E';
+      if (num >= 1e15) return (num / 1e15).toFixed(2) + 'P';
+      if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+      if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+      if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+      if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+      return Math.floor(num).toLocaleString();
+    }
+
+    function getMultiplier() {
+      return (1 + (rebirths * 1.0) + (ascensions * 5.0)) * karlMult * godMult;
+    }
+
+    function getCPC() {
+      let base = 1;
+      clickUpgrades.forEach(u => base += u.count * u.power);
+      return base * getMultiplier();
+    }
+
+    function getCPS() {
+      let base = 0;
+      passiveUpgrades.forEach(u => base += u.count * u.power);
+      return base * getMultiplier();
+    }
+
+    function getItemCost(item) {
+      if (zeroCostMode) return 0;
+      return Math.floor(item.baseCost * Math.pow(1.15, item.count));
+    }
+
+    // Render Upgrade Lists
+    function initLists() {
+      const clickContainer = document.getElementById('list-click-upgrades');
+      clickContainer.innerHTML = '';
+      clickUpgrades.forEach((u, i) => {
+        clickContainer.innerHTML += `
+          <div class="item-card" id="click-card-${i}" onclick="buyClickUpgrade(${i})">
+            <div class="item-info">
+              <div class="item-name">${u.name}</div>
+              <div class="item-desc">+${formatNum(u.power)} / click</div>
+              <div class="item-cost">Cost: <span id="click-cost-${i}">0</span></div>
+            </div>
+            <div class="item-count" id="click-count-${i}">0</div>
+          </div>
+        `;
+      });
+
+      const passiveContainer = document.getElementById('list-passive-upgrades');
+      passiveContainer.innerHTML = '';
+      passiveUpgrades.forEach((u, i) => {
+        passiveContainer.innerHTML += `
+          <div class="item-card" id="passive-card-${i}" onclick="buyPassiveUpgrade(${i})">
+            <div class="item-info">
+              <div class="item-name">${u.name}</div>
+              <div class="item-desc">+${formatNum(u.power)} / sec</div>
+              <div class="item-cost">Cost: <span id="passive-cost-${i}">0</span></div>
+            </div>
+            <div class="item-count" id="passive-count-${i}">0</div>
+          </div>
+        `;
+      });
+    }
+
+    // Click Core
+    const coreBtn = document.getElementById('core-btn');
+    
+    function triggerClick(e) {
+      const gained = getCPC();
+      points += gained;
+      if (e) {
+        const float = document.createElement('div');
+        float.className = 'float-text';
+        float.innerText = `+${formatNum(gained)}`;
+        float.style.left = `${e.clientX || (window.innerWidth / 2)}px`;
+        float.style.top = `${e.clientY || (window.innerHeight / 2)}px`;
+        document.body.appendChild(float);
+        setTimeout(() => float.remove(), 800);
+      }
+      updateUI();
+    }
+
+    coreBtn.addEventListener('click', (e) => triggerClick(e));
+    coreBtn.addEventListener('mouseover', () => { if (instaClick) triggerClick(); });
+
+    // Buying Logic
+    function buyClickUpgrade(i) {
+      const u = clickUpgrades[i];
+      const cost = getItemCost(u);
+      if (points >= cost) {
+        points -= cost;
+        u.count++;
+        updateUI();
+      }
+    }
+
+    function buyPassiveUpgrade(i) {
+      const u = passiveUpgrades[i];
+      const cost = getItemCost(u);
+      if (points >= cost) {
+        points -= cost;
+        u.count++;
+        updateUI();
+      }
+    }
+
+    // Prestige
+    function doRebirth() {
+      if (points >= 1000000) {
+        points = 0;
+        rebirths++;
+        clickUpgrades.forEach(u => u.count = 0);
+        passiveUpgrades.forEach(u => u.count = 0);
+        updateUI();
+      }
+    }
+
+    function doAscend() {
+      if (rebirths >= 10) {
+        points = 0;
+        rebirths = 0;
+        ascensions++;
+        clickUpgrades.forEach(u => u.count = 0);
+        passiveUpgrades.forEach(u => u.count = 0);
+        updateUI();
+      }
+    }
+
+    // Code Redemption System
+    function redeemCode() {
+      const input = document.getElementById('code-input');
+      const msg = document.getElementById('code-msg');
+      const rawVal = input.value.trim();
+      const val = rawVal.toLowerCase();
+      input.value = '';
+
+      if (val === 'carter') {
+        showPanel('panel-owner');
+        msg.style.color = '#ffd700';
+        msg.innerText = '👑 Code "carter": Owner Panel Unlocked!';
+      } 
+      else if (val === 'sonny') {
+        showPanel('panel-admin');
+        msg.style.color = '#ff0055';
+        msg.innerText = '⚡ Code "sonny": Admin Panel Unlocked!';
+      } 
+      else if (val === 'karl') {
+        showPanel('panel-karl');
+        msg.style.color = '#00ff88';
+        msg.innerText = '🧪 Code "karl": Bonus Vault Unlocked!';
+      } 
+      else if (val === 'carterw') {
+        showPanel('panel-owner');
+        document.getElementById('owner-extra-section').style.display = 'block';
+        msg.style.color = '#ffd700';
+        msg.innerText = '⚡ Code "carterw": +7 Extra Owner Commands Activated!';
+      } 
+      else if (val === 'sonnyw') {
+        showPanel('panel-admin');
+        document.getElementById('admin-extra-section').style.display = 'block';
+        msg.style.color = '#ff0055';
+        msg.innerText = '⚡ Code "sonnyw": +6 Extra Admin Commands Activated!';
+      } 
+      else if (val === 'karlw') {
+        showPanel('panel-karl');
+        document.getElementById('karl-extra-section').style.display = 'block';
+        msg.style.color = '#00ff88';
+        msg.innerText = '⚡ Code "karlw": Ultra Karl Overclock Unlocked!';
+      } 
+      else if (rawVal === 'DoughKNG behind bars' || val === 'doughkng behind bars') {
+        showPanel('panel-achievements');
+        msg.style.color = '#ffaa00';
+        msg.innerText = '⛓️ Code "DoughKNG behind bars": Achievements Bar Unlocked!';
+      } 
+      else if (val === 'cartersonnykarlcombodoublemcchickendoubledeepfried') {
+        points += 1;
+        msg.style.color = '#00f0ff';
+        msg.innerText = '🍔 Ultra Combo Code Redeemed: +1 Energy Point!';
+      } 
+      else if (val === 'karlisbald') {
+        showPanel('panel-karl');
+        document.getElementById('karlisbald-section').style.display = 'block';
+        msg.style.color = '#ff0055';
+        msg.innerText = '👩‍🦲 Code "karlisbald": Infinite Everything Button Added!';
+      } 
+      else if (val === 'butcheeks') {
+        showPanel('panel-butcheeks');
+        msg.style.color = '#ff7700';
+        msg.innerText = '🍑 Code "butcheeks": Power Unlocked!';
+      } 
+      else {
+        msg.style.color = '#ff0077';
+        msg.innerText = 'Invalid code entered!';
+      }
+      updateUI();
+    }
+
+    function showPanel(id) {
+      document.getElementById(id).style.display = 'flex';
+    }
+
+    function sayButcheeks() {
+      alert("🍑 BUTCHEEKS!");
+    }
+
+    function fakeInfiniteEverything() {
+      // Secretly resets all progress
+      points = 0;
+      rebirths = 0;
+      ascensions = 0;
+      karlMult = 1;
+      godMult = 1;
+      zeroCostMode = false;
+      instaClick = false;
+      clickUpgrades.forEach(u => u.count = 0);
+      passiveUpgrades.forEach(u => u.count = 0);
+      updateUI();
+      alert("HAHA! Karl is bald and you got trolled! Complete progress reset!");
+    }
+
+    // Secret Commands Implementation
+    function addPoints(num) { points += num; updateUI(); }
+    function addRebirths(num) { rebirths += num; updateUI(); }
+    function addAscensions(num) { ascensions += num; updateUI(); }
+    
+    function maxAllUpgrades() {
+      clickUpgrades.forEach(u => u.count += 5);
+      passiveUpgrades.forEach(u => u.count += 5);
+      updateUI();
+    }
+
+    function freeMax() {
+      clickUpgrades.forEach(u => u.count += 50);
+      passiveUpgrades.forEach(u => u.count += 50);
+      updateUI();
+    }
+
+    function toggleInstaClick() {
+      instaClick = !instaClick;
+      alert(`Auto-Tap Hover Mode: ${instaClick ? 'ENABLED' : 'DISABLED'}`);
+    }
+
+    function godMultiplier() { godMult *= 10000; updateUI(); alert('God Multiplier Applied (10,000x)!'); }
+    function zeroCosts() { zeroCostMode = !zeroCostMode; updateUI(); alert(`Zero Cost Glitch: ${zeroCostMode ? 'ON' : 'OFF'}`); }
+    function infiniteEnergy() { points += 1e24; updateUI(); }
+    function activateKarlBoost(amt) { karlMult *= amt; updateUI(); alert(`Karl Boost Set to ${karlMult}x!`); }
+    function superChargeCPS() { passiveUpgrades.forEach(u => u.count += 20); updateUI(); }
+    function boostMultiplier(amt) { godMult += amt; updateUI(); }
+    function unlockAllTabs() {
+      showPanel('panel-owner');
+      showPanel('panel-admin');
+      showPanel('panel-karl');
+      showPanel('panel-achievements');
+      showPanel('panel-butcheeks');
+      document.getElementById('owner-extra-section').style.display = 'block';
+      document.getElementById('admin-extra-section').style.display = 'block';
+      document.getElementById('karl-extra-section').style.display = 'block';
+      document.getElementById('karlisbald-section').style.display = 'block';
+    }
+
+    // Passive Tick
+    setInterval(() => {
+      points += getCPS() / 10;
+      updateUI();
+    }, 100);
+
+    // Sync UI
+    function updateUI() {
+      document.getElementById('val-points').innerText = formatNum(points);
+      document.getElementById('val-cpc').innerText = formatNum(getCPC());
+      document.getElementById('val-cps').innerText = formatNum(getCPS());
+      document.getElementById('val-mult').innerText = getMultiplier().toFixed(1) + 'x';
+
+      document.getElementById('val-rebirths').innerText = rebirths;
+      document.getElementById('val-ascensions').innerText = ascensions;
+
+      document.getElementById('btn-rebirth').disabled = points < 1000000;
+      document.getElementById('btn-ascend').disabled = rebirths < 10;
+
+      // Sync 50 Click Cards
+      clickUpgrades.forEach((u, i) => {
+        const cost = getItemCost(u);
+        document.getElementById(`click-cost-${i}`).innerText = formatNum(cost);
+        document.getElementById(`click-count-${i}`).innerText = u.count;
+        const card = document.getElementById(`click-card-${i}`);
+        if (points < cost) card.classList.add('disabled');
+        else card.classList.remove('disabled');
+      });
+
+      // Sync 50 Passive Cards
+      passiveUpgrades.forEach((u, i) => {
+        const cost = getItemCost(u);
+        document.getElementById(`passive-cost-${i}`).innerText = formatNum(cost);
+        document.getElementById(`passive-count-${i}`).innerText = u.count;
+        const card = document.getElementById(`passive-card-${i}`);
+        if (points < cost) card.classList.add('disabled');
+        else card.classList.remove('disabled');
+      });
+    }
+
+    // Initialize
+    initLists();
+    updateUI();
+  </script>
+</body>
+</html>
